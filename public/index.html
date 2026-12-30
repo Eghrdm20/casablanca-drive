@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>كازا درايف — لعبة سياقة الدار البيضاء</title>
+  <meta name="description" content="العب واستمتع بأجواء السياقة في شوارع الدار البيضاء بأسماء GPS الحقيقية مثل المعاريف وعين الذئاب ومسجد الحسن الثاني، مع أصوات مغربية ودردشة صوتية مباشرة مع جميع اللاعبين." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas" aria-label="مدينة الدار البيضاء ثلاثية الأبعاد"></canvas>
+
+  <!-- Entry / Start Screen -->
+  <div id="entry-overlay" class="entry-overlay">
+    <div class="entry-card">
+      <div class="brand-row">
+        <div class="brand-badge" aria-hidden="true">🚕</div>
+        <div>
+          <h1>كازا درايف</h1>
+          <div style="font-size:0.78rem;color:#fde68a;font-weight:700;">الدار البيضاء · محاكاة السياقة والصوت المباشر</div>
+        </div>
+      </div>
+      <p class="entry-sub">
+        سُق في شوارع كازا الحقيقية — <strong>المعاريف، التوين سنتر، أنفا، عين الذئاب، ومسجد الحسن الثاني</strong> — مع أجواء وأصوات مغربية وتواصل صوتي مباشر مع كل من يدخل اللعبة.
+      </p>
+
+      <div class="field-group">
+        <label for="player-name-input">اسمك داخل اللعبة</label>
+        <input id="player-name-input" class="text-input" type="text" maxlength="22" placeholder="مثلاً: كريم الكازاوي" />
+      </div>
+
+      <div class="field-group">
+        <label>اختار السيارة</label>
+        <div class="vehicle-grid" id="vehicle-grid">
+          <button type="button" class="vehicle-option active" data-vehicle="petit_taxi" data-color="#c8372d">
+            <span class="vehicle-swatch" style="background:#c8372d"></span>
+            <span>طاكسي أحمر كازا</span>
+          </button>
+          <button type="button" class="vehicle-option" data-vehicle="grand_taxi" data-color="#f5f2ea">
+            <span class="vehicle-swatch" style="background:#f5f2ea"></span>
+            <span>طاكسي كبير أبيض</span>
+          </button>
+          <button type="button" class="vehicle-option" data-vehicle="coupe" data-color="#0e7490">
+            <span class="vehicle-swatch" style="background:#0e7490"></span>
+            <span>كوبي رياضية</span>
+          </button>
+          <button type="button" class="vehicle-option" data-vehicle="suv" data-color="#047857">
+            <span class="vehicle-swatch" style="background:#047857"></span>
+            <span>سيارة رباعية 4×4</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="spawn-district-select">نقطة الانطلاق على الـ GPS</label>
+        <select id="spawn-district-select" class="select-input"></select>
+      </div>
+
+      <div class="field-group">
+        <label>وضع التواصل الصوتي</label>
+        <div class="voice-mode-pills">
+          <button type="button" class="mode-pill active" id="entry-voice-global">🌐 صوت عام للجميع</button>
+          <button type="button" class="mode-pill" id="entry-voice-prox">📍 حسب القرب فالشارع</button>
+        </div>
+      </div>
+
+      <button type="button" id="start-btn" class="primary-btn">انطلق في شوارع كازا 🚗</button>
+      <p class="entry-note">
+        يمكنك فتح الميكروفون أو كتمه في أي لحظة · اختصارات: الأسهم/WASD للسياقة · H كلاكسون · V للحديث السريع · R راديو · C الكاميرا
+      </p>
+    </div>
+  </div>
+
+  <!-- Main In-Game HUD -->
+  <div id="hud" class="hud hidden">
+    <div class="top-bar">
+      <div class="gps-banner hud-interactive">
+        <div class="gps-top-row">
+          <div class="gps-district">
+            <span class="gps-dot"></span>
+            <span id="hud-district">المعاريف</span>
+          </div>
+          <span class="gps-coords" id="hud-coords">33.5868° N, -7.6319° W</span>
+        </div>
+        <div class="gps-street" id="hud-street">شارع المسيرة الخضراء / الزرقطوني</div>
+        <div class="gps-route-bar">
+          <span id="hud-route-text">الوجهة: حر بدون توجيه</span>
+          <button type="button" id="open-dest-btn" class="gps-dest-btn">🧭 اختار وجهة GPS</button>
+        </div>
+      </div>
+
+      <div class="top-actions hud-interactive">
+        <button type="button" id="players-btn" class="chip-btn">
+          <span>👥 السائقين</span>
+          <span class="online-count" id="online-count">1</span>
+        </button>
+        <button type="button" id="time-btn" class="chip-btn" title="تغيير وقت اليوم">☀️ صباح</button>
+        <button type="button" id="cam-btn" class="chip-btn" title="تغيير الكاميرا (C)">🎥 خلف</button>
+        <button type="button" id="sfx-btn" class="chip-btn active" title="تشغيل أو كتم مؤثرات السيارات">🔊 أصوات</button>
+      </div>
+    </div>
+
+    <!-- Live Voice Speaking Banner -->
+    <div id="speaking-banner" class="speaking-banner hidden">
+      <span class="wave-bars"><i></i><i></i><i></i></span>
+      <span id="speaking-names">يتكلم الآن...</span>
+    </div>
+
+    <!-- Arrival Toast -->
+    <div id="arrival-toast" class="arrival-toast hidden"></div>
+
+    <!-- Quick Chat Feed -->
+    <div id="chat-feed" class="chat-feed"></div>
+
+    <!-- Interactive GPS Minimap -->
+    <div class="minimap-card hud-interactive" id="minimap-card" title="انقر لاختيار وجهة على الـ GPS">
+      <canvas id="minimap-canvas" width="420" height="420"></canvas>
+      <div class="minimap-label">GPS كازا</div>
+    </div>
+
+    <!-- Speedometer -->
+    <div class="speed-box">
+      <div class="speed-num" id="speed-num">0</div>
+      <div class="speed-unit">كم / ساعة</div>
+      <div class="keys-hint">WASD · H كلاكسون · V صوت</div>
+    </div>
+
+    <!-- Bottom Voice & Atmosphere Control Dock -->
+    <div class="bottom-center">
+      <div id="voice-status-toast" class="voice-status-toast">المايكروفون مكتوم — اضغط لفتح الصوت والتكلم مع اللاعبين</div>
+      <div class="control-dock hud-interactive">
+        <button type="button" id="mic-btn" class="dock-btn mic-off" title="فتح أو كتم الميكروفون (V)">
+          <span id="mic-icon">🎙️</span>
+          <span id="mic-label">افتح المايك</span>
+        </button>
+        <button type="button" id="voice-mode-btn" class="dock-btn" title="تبديل بين الصوت العام والصوت حسب القرب">
+          <span id="voice-mode-label">🌐 عام</span>
+        </button>
+        <button type="button" id="horn-btn" class="dock-btn" title="كلاكسون مغربي (H)">
+          <span>📯</span>
+          <span class="dock-label-hide-sm">كلاكسون</span>
+        </button>
+        <button type="button" id="radio-btn" class="dock-btn" title="إذاعة وأجواء مغربية (R)">
+          <span>📻</span>
+          <span class="dock-label-hide-sm">إذاعة</span>
+        </button>
+        <button type="button" id="voice-nav-btn" class="dock-btn active" title="توجيه GPS صوتي بالدارجة">
+          <span>🗣️</span>
+          <span class="dock-label-hide-sm">توجيه</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls -->
+    <div class="touch-controls">
+      <div class="touch-group">
+        <button type="button" class="touch-btn" id="touch-right" aria-label="يمين">▶</button>
+        <button type="button" class="touch-btn" id="touch-left" aria-label="يسار">◀</button>
+      </div>
+      <div class="touch-group">
+        <button type="button" class="touch-btn" id="touch-brake" aria-label="فرامل">▼</button>
+        <button type="button" class="touch-btn" id="touch-gas" aria-label="بنزين">▲</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GPS Destinations Drawer -->
+  <aside id="dest-drawer" class="drawer right-drawer hidden hud-interactive" aria-label="وجهات الدار البيضاء">
+    <div class="drawer-header">
+      <span>🧭 وجهات الدار البيضاء (GPS)</span>
+      <button type="button" class="close-btn" id="close-dest-btn">✕</button>
+    </div>
+    <div class="drawer-list" id="dest-list"></div>
+  </aside>
+
+  <!-- Online Players & Voice Drawer -->
+  <aside id="players-drawer" class="drawer hidden hud-interactive" aria-label="اللاعبين المتصلين">
+    <div class="drawer-header">
+      <span>👥 السائقين في كازا</span>
+      <button type="button" class="close-btn" id="close-players-btn">✕</button>
+    </div>
+    <div class="drawer-list" id="players-list"></div>
+    <form class="chat-input-row" id="chat-form">
+      <input type="text" id="chat-input" maxlength="140" placeholder="أرسل رسالة سريعة..." autocomplete="off" />
+      <button type="submit" class="mini-btn">إرسال</button>
+    </form>
+  </aside>
+
+  <script type="module" src="/js/game.js"></script>
+</body>
+</html>
