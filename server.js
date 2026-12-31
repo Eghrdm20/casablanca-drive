@@ -11,7 +11,7 @@ const server = http.createServer(app);
 const wss = new WebSocketServer({ server, path: '/ws' });
 
 const PORT = Number(process.env.PORT) || 8080;
-const HOST = process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1';
+const HOST = process.env.HOST || '0.0.0.0';
 
 app.disable('x-powered-by');
 app.use(express.json({ limit: '64kb' }));
